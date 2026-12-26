@@ -12,10 +12,15 @@ import {
   beats,
   objective,
 } from './rules.ts'
-import { box, small, cap, option, between, table } from './ui.ts'
+import { button, box, small, cap, option, between, table } from './ui.ts'
 
 const cellName = (i: number) => 'ABCDE'[i % 5]! + (Math.floor(i / 5) + 1)
-const arrows = ['↑', '→', '↓', '←']
+const arrows = [0, 90, 180, 270].map(
+  (rotation) =>
+    '<svg class="arrow" style="transform:rotate(' +
+    rotation +
+    'deg)" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+)
 function controls(s: State, target?: number) {
   return box(
     moves
@@ -34,7 +39,8 @@ function controls(s: State, target?: number) {
 }
 
 export const labels = { unitSuffix: '', journal: 'Steps', reference: 'Plan', win: 'The perfect heist' }
-export const extraRules = '<p>Use the arrows or the controls below the vault. Press W to wait.</p>'
+export const extraRules =
+  '<p>Use the arrows or the controls below the vault. Press W to wait. Once you have the loot and stand on the goal, Hold to 6 waits out this run. Restart can keep finished routes during a challenge.</p>'
 export const progress = (s: State) => 'Run ' + (pass(s) + 1) + ' · Beat ' + (beat(s) + 1) + ' / ' + beats
 const actionName = (_: State, a: number) => moves[a]!
 const summary = (s: State, _: number, u: State) =>
@@ -93,9 +99,12 @@ function map(s: State) {
         cls +
         '">' +
         echo +
-        '<span>' +
+        (you
+          ? '<span class="rogue"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fce8b8" d="M4 34 9 15Q11 4 20 2Q31 6 32 16L37 34 21 29Z"/><path fill="#172742" d="M10 21 20 11 30 21 26 29H14Z"/><path stroke="#93eaff" stroke-width="3" d="m14 21 4 1m4 0 4-1"/></svg></span>'
+          : '') +
+        '<b>' +
         name +
-        '</span></div>'
+        '</b></div>'
       )
     }).join(''),
     'map',
@@ -138,9 +147,26 @@ function timeline(s: State) {
     'clocks',
   )
 }
+export const canHold = (s: State) =>
+  s.status === 'live' && beat(s) < 5 && s.at === objective(s) && (pass(s) === 0 || s.loot)
 export function board(s: State, target?: Action) {
   return (
-    box('<b>' + instruction(s) + '</b>' + small('White disc · You　 Gold tiles · Goals'), 'callout') +
+    box(
+      (target === undefined && canHold(s) ? button('hold', 'Hold to 6', '', 'hold') : '') +
+        '<b>' +
+        (canHold(s) && target === undefined
+          ? 'Ready · ' + (pass(s) === 2 ? 'Exit' : 'Pad ' + 'AB'[pass(s)])
+          : instruction(s)) +
+        '</b>' +
+        small(
+          pass(s) === 0
+            ? 'Hood · You　 Gold · Goal'
+            : contact(s)
+              ? 'Pulse now · Land on ' + (pass(s) === 1 ? 'K' : 'J') + ' this beat.'
+              : 'Ghost rings show where thieves land.',
+        ),
+      'callout',
+    ) +
     map(s) +
     controls(s, target) +
     timeline(s)

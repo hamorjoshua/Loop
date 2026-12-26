@@ -1,8 +1,20 @@
 import { start } from './frame/start.ts'
 import './style.css'
+import './theme.css'
+import './play.css'
 import { name, id, title, unit, limit, cases, guide, goal, help, lessons, line, practice } from './content.ts'
-import { apply, type Action, type Scenario, type State } from './rules.ts'
-import { animateMove, board, progress, result, reference, history, labels, extraRules } from './board.ts'
+import { beats, pass, apply, type Action, type Scenario, type State } from './rules.ts'
+import {
+  canHold,
+  animateMove,
+  board,
+  progress,
+  result,
+  reference,
+  history,
+  labels,
+  extraRules,
+} from './board.ts'
 import { box, button, between, small, cap, modal, num } from './ui.ts'
 import { empty, feelings, key, logRun, replay, restore, same, type Save } from './save.ts'
 
@@ -57,15 +69,15 @@ function home() {
   const repeat = data.tutorial || current().path.length > 0
   const lesson = button(
     'guide',
-    data.tutorial ? 'Repeat guided game' : 'Start guided game　→',
+    data.tutorial ? 'Repeat guide' : 'Start guided game　→',
     '',
     repeat ? '' : 'primary',
   )
   const challenge = button('play', caseStatus(i) + ' case ' + num(i + 1) + '　→', i, repeat ? 'primary' : '')
   header.innerHTML = `<div class="top"><span class="brand">Small Hours <i>V</i></span>${button('rules', 'How to play')}</div>`
   main.innerHTML = `<div class="landing">
-   <div class="art" aria-hidden="true"></div>
-   <div class="intro">${cap(title)}<h1>${name}</h1><p>${goal}</p>
+   <div class="art"><h1>${name}</h1>${cap(title)}</div>
+   <div class="intro"><p>${goal}</p>
    <p class="meta">${limit} ${unit.toLowerCase()}s${labels.unitSuffix}　 ·　 ${cases.length} cases　 ·　 Solo</p>
    ${warningText()}
    <div class="menu">${repeat ? challenge + lesson : lesson + challenge}
@@ -77,14 +89,28 @@ function home() {
     'footnote',
   )
 }
+// The visible campaign can change without renumbering saved routes or exported cases.
+const opening = [1, 2, 3, 5, 8, 10, 15, 16, 18, 19, 21, 24].map((n) => n - 1)
+const chapter = cases.map((_, i) => i).slice(24)
+const archive = cases
+  .map((_, i) => i)
+  .slice(0, 24)
+  .filter((i) => !opening.includes(i))
+const order = opening.concat(chapter, archive)
 function chooseCase() {
   const tiles = cases.map((_, i) => {
     const r = data.records[i]!
     const state = r.won ? 'Solved' : !r.path.length ? 'New' : caseStatus(i) === 'Review' ? 'Retry' : 'Resume'
     return button('play', num(i + 1) + small(state), i, r.won ? 'solved' : r.path.length ? 'started' : '')
   })
-  const groups = box(tiles.join(''), 'tiles')
-  modal('Casebook', '<p>Play in any order. Each case keeps its own place.</p>' + groups)
+  const group = (title: string, text: string, ids: number[]) =>
+    '<h3>' + title + '</h3>' + box(text, 'chapter') + box(ids.map((i) => tiles[i]).join(''), 'tiles')
+  modal(
+    'Casebook',
+    group('I · First steps', 'Play in any order. Each case saves separately.', opening) +
+      group('II · The Midnight Vaults', 'Both pad timings matter. Try reaching B before the key.', chapter) +
+      group('More cases', 'More puzzles from the original collection.', archive),
+  )
 }
 function workshop() {
   modal(
@@ -126,10 +152,16 @@ function ending(s: State) {
           : button('play', 'Go to case ' + num(data.index + 1), data.index, 'primary')
         : button('undo', 'Undo last move', '', 'primary')) + button('reset', 'Replay practice')
   } else {
-    const next = data.records.findIndex((r) => !r.won)
+    const sequence = chapter.includes(data.index)
+      ? chapter.concat(order)
+      : archive.includes(data.index)
+        ? archive.concat(order)
+        : order
+    const next = sequence.find((i) => !data.records[i]!.won) ?? -1
     if (win && next >= 0)
       buttons += button('play', 'Next unsolved · ' + num(next + 1) + '　→', next, 'primary')
     buttons += button('reset', win ? 'Play again' : 'Try again', '', win ? '' : 'primary')
+    if (!win && pass(s) > 0) buttons += button('rewindMenu', 'Retry a thief')
     feedback = small('Attempts · ' + current().attempts + '　 First round · ' + current().first)
     const run = latest()
     if (run)
@@ -186,7 +218,10 @@ function play() {
         : ''
   const width = ((s.t - Number(live)) * 100) / limit
   const heading = `<div class="mast"><h1>${name}</h1>${cap(turn)}<div class="meter"><i style="width:${width}%"></i></div></div>`
-  main.innerHTML = box(heading + warningText() + intro + (live ? board(s, target()) : ending(s)), 'page')
+  main.innerHTML = box(
+    heading + warningText() + intro + (live ? board(s, target()) : ending(s)),
+    'page' + (live && (isGuide || warm) ? ' training' : '') + (live ? ' live' : ''),
+  )
   const restart = warm
     ? button('undo', 'Undo', '', '', path().length <= practiceCase().prefix.length)
     : button('restart', 'Restart', '', '', !path().length)
@@ -294,6 +329,13 @@ document.addEventListener('click', (event) => {
       return workshop()
     case 'practice':
       return exercise(n)
+    case 'hold': {
+      const state = position()
+      if (data.mode === 'guide' || !canHold(state)) return
+      const remaining = beats - ((state.t - 1) % beats)
+      for (let i = 0; i < remaining; i++) commit(4)
+      return
+    }
     case 'move':
       return commit(n)
     case 'undo':
@@ -302,7 +344,36 @@ document.addEventListener('click', (event) => {
         refresh()
       }
       return
+    case 'rewind': {
+      const keep = path().slice(0, n * beats)
+      if (
+        data.mode !== 'challenge' ||
+        !n ||
+        n > 2 ||
+        keep.length >= path().length ||
+        replay(scenario(), keep).status !== 'live'
+      )
+        return
+      if (position().status === 'live') logRun(data, 'abandoned')
+      current().path = keep
+      refresh()
+      return
+    }
+    case 'rewindMenu':
     case 'restart':
+      if (data.mode === 'challenge' && path().length > beats) {
+        return modal(
+          'Retry a thief',
+          '<p>Keep earlier routes and replay from the selected thief. A live attempt counts as abandoned.</p>' +
+            box(
+              (path().length > 12 ? button('rewind', 'Third thief · Keep both pulses', 2) : '') +
+                button('rewind', 'Second thief · Keep brass route', 1) +
+                button('reset', 'First thief · Start over'),
+              'menu',
+            ),
+        )
+      }
+
       return modal(
         'Restart this run?',
         '<p>Return to the same opening. A challenge in progress will count as an abandoned attempt.</p>' +

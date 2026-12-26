@@ -69,5 +69,18 @@ export const cases: Scenario[] = [
   {"start":8,"walls":[6,4,5,22,0],"pads":[7,13],"prizes":[12,14],"exit":9},
   {"start":24,"walls":[8,4,7,20,19],"pads":[23,13],"prizes":[18,11],"exit":16},
   {"start":5,"walls":[10,15,24,22],"pads":[6,13],"prizes":[12,9],"exit":14},
-  {"start":6,"walls":[14,19,10,8,18],"pads":[1,21],"prizes":[16,9],"exit":4}
+  {"start":6,"walls":[14,19,10,8,18],"pads":[1,21],"prizes":[16,9],"exit":4},
+  // Second chapter. Preserve the original save indices.
+  {"start":10,"pads":[20,15],"prizes":[17,12],"exit":2,"walls":[7,13,23,19]},
+  {"start":17,"pads":[18,23],"prizes":[19,8],"exit":3,"walls":[5,15,6,13,4,2,12]},
+  {"start":9,"pads":[4,8],"prizes":[14,7],"exit":17,"walls":[19,20,2,22,18,12,0]},
+  {"start":10,"pads":[5,22],"prizes":[16,13],"exit":14,"walls":[7,11,20,1]},
+  {"start":22,"pads":[10,23],"prizes":[24,12],"exit":18,"walls":[8,4,17,2,1,16]},
+  {"start":12,"pads":[8,13],"prizes":[9,10],"exit":15,"walls":[23,1,20,16,11,3,4]},
+  {"start":22,"pads":[6,16],"prizes":[11,12],"exit":7,"walls":[23,9,13,2,8,19,17]},
+  {"start":17,"pads":[12,8],"prizes":[2,19],"exit":14,"walls":[18,23,0,22]},
+  {"start":22,"pads":[14,13],"prizes":[8,20],"exit":10,"walls":[9,21,3,11]},
+  {"start":17,"pads":[22,4],"prizes":[8,14],"exit":9,"walls":[13,2,6,19,23,0]},
+  {"start":20,"pads":[16,21],"prizes":[22,10],"exit":11,"walls":[7,24,15,19,18,6,12]},
+  {"start":6,"pads":[2,9],"prizes":[3,16],"exit":21,"walls":[5,8,11,15,1,22]},
 ]
