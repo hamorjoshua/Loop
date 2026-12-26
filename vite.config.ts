@@ -7,8 +7,8 @@ export default defineConfig({
       name: 'The Third Thief',
       shortName: 'Loop',
       description: 'A heist shared with your own earlier attempts.',
-      bar: '#244f87',
-      paper: '#faf9f5',
+      bar: '#1e4275',
+      paper: '#eff3f8',
     }),
   ],
 })
