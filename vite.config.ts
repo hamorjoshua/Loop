@@ -4,11 +4,11 @@ import { frame } from './src/frame/plugin.ts'
 export default defineConfig({
   plugins: [
     frame({
-      name: 'The Third Thief',
+      name: 'The Night Mail',
       shortName: 'Loop',
-      description: 'A heist shared with your own earlier attempts.',
-      bar: '#1e4275',
-      paper: '#eff3f8',
+      description: 'There is one train. Every dispatch starts where the other player left it.',
+      bar: '#244f87',
+      paper: '#faf9f5',
     }),
   ],
 })
